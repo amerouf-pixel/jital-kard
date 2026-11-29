@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Cairo", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Cairo", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-obsidian: #090D16;
+  --color-majorelle: #2563EB;
+  --color-atlas-gold: #D4AF37;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #090D16;
+    color: #F1F5F9;
+    overflow-x: hidden;
+  }
+
+  html[dir="rtl"] {
+    font-family: "Cairo", "DM Sans", system-ui, sans-serif;
+  }
+
+  html[dir="rtl"] .font-display {
+    font-family: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+    min-height: 100dvh;
+  }
+}
+
+/* Custom subtle dark scrollbar for panel areas */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(9, 13, 22, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  video {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

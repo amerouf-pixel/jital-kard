@@ -1,0 +1,6 @@
+{
+  "name": "Neo-Atlas Tech — Générateur VCard IA & NFC",
+  "description": "Portail d'outils digitaux gratuits avec générateur de VCard digitale propulsé par Gemini AI, QR Code dynamique, export vCard 4.0 et encodage NFC.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

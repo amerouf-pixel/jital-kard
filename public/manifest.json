@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "JITAL-KARD — Générateur VCard IA & NFC",
+  "short_name": "JITAL-KARD",
+  "description": "Portail d'outils digitaux gratuits avec générateur de VCard digitale IA & NFC.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
