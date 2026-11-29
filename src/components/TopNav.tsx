@@ -61,7 +61,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           {/* Zone 2: Hub Tool Tabs (Desktop) */}
           <nav
             aria-label="Outils"
-            className="hidden md:flex items-center gap-6 lg:gap-8"
+            className="hidden md:flex items-center gap-5 lg:gap-7"
           >
             <button
               type="button"
@@ -75,6 +75,25 @@ export const TopNav: React.FC<TopNavProps> = ({
             >
               {t.nav.vcard}
               {activeTab === 'vcard' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-gradient-to-r from-[#2563EB] via-[#D4AF37] to-[#2563EB]"
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onTabChange('how-it-works')}
+              aria-current={activeTab === 'how-it-works' ? 'page' : undefined}
+              className={`relative py-1.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] rounded ${
+                activeTab === 'how-it-works'
+                  ? 'text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {t.nav.howItWorks}
+              {activeTab === 'how-it-works' && (
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-gradient-to-r from-[#2563EB] via-[#D4AF37] to-[#2563EB]"
@@ -200,7 +219,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
       {/* Mobile Compact Tool Strip (non-sticky so sticky height stays <= 15%) */}
       <div className="md:hidden border-b border-white/10 bg-[#090D16]/75 px-3 py-1.5">
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={() => onTabChange('vcard')}
@@ -214,6 +233,17 @@ export const TopNav: React.FC<TopNavProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => onTabChange('how-it-works')}
+            className={`min-h-[36px] flex items-center justify-center rounded-lg px-2 py-1 text-[11px] font-semibold leading-tight transition-colors ${
+              activeTab === 'how-it-works'
+                ? 'bg-[#2563EB]/20 text-white border border-[#D4AF37]/40'
+                : 'text-slate-300 bg-white/[0.03]'
+            }`}
+          >
+            <span className="truncate max-w-full">{t.nav.howItWorks}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => onTabChange('pricing')}
             className={`min-h-[36px] flex items-center justify-center rounded-lg px-2 py-1 text-[11px] font-semibold leading-tight transition-colors ${
               activeTab === 'pricing'
@@ -223,10 +253,12 @@ export const TopNav: React.FC<TopNavProps> = ({
           >
             <span className="truncate max-w-full">{t.nav.pricing}</span>
           </button>
+        </div>
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => onTabChange('qrcode')}
-            className={`min-h-[34px] flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium leading-tight transition-colors ${
+            className={`min-h-[32px] flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium leading-tight transition-colors ${
               activeTab === 'qrcode'
                 ? 'bg-[#2563EB]/20 text-white border border-[#D4AF37]/40'
                 : 'text-slate-400'
@@ -238,7 +270,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             type="button"
             onClick={() => onTabChange('signature')}
-            className={`min-h-[34px] flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium leading-tight transition-colors ${
+            className={`min-h-[32px] flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium leading-tight transition-colors ${
               activeTab === 'signature'
                 ? 'bg-[#2563EB]/20 text-white border border-[#D4AF37]/40'
                 : 'text-slate-400'

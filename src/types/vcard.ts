@@ -1,6 +1,6 @@
 export type Language = 'fr' | 'en' | 'ar';
 
-export type ToolTab = 'vcard' | 'pricing' | 'qrcode' | 'signature';
+export type ToolTab = 'vcard' | 'how-it-works' | 'pricing' | 'qrcode' | 'signature';
 
 export type PreviewMode = 'interactive' | 'futuristic';
 

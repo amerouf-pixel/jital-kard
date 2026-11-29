@@ -4,6 +4,7 @@ export interface Translations {
   brandName: string;
   nav: {
     vcard: string;
+    howItWorks: string;
     pricing: string;
     qrcodePro: string;
     emailSignature: string;
@@ -128,6 +129,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     brandName: 'JITAL-KARD',
     nav: {
       vcard: 'Générateur VCard',
+      howItWorks: 'Comment ça marche',
       pricing: 'Tarifs & Cartes NFC',
       qrcodePro: 'QR Code Pro',
       emailSignature: 'Signature Mail',
@@ -255,6 +257,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     brandName: 'JITAL-KARD',
     nav: {
       vcard: 'VCard Generator',
+      howItWorks: 'How it works',
       pricing: 'Pricing & NFC Cards',
       qrcodePro: 'QR Code Pro',
       emailSignature: 'Email Signature',
@@ -382,6 +385,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     brandName: 'JITAL-KARD',
     nav: {
       vcard: 'مولّد بطاقة VCard',
+      howItWorks: 'كيف يعمل',
       pricing: 'الأسعار وبطاقات NFC',
       qrcodePro: 'QR Code برو',
       emailSignature: 'توقيع البريد',

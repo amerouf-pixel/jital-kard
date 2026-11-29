@@ -30,6 +30,7 @@ import { CredibilityFooter } from './components/CredibilityFooter';
 import { ComingSoonPanel } from './components/ComingSoonPanel';
 import { PricingSection } from './components/PricingSection';
 import { AdminDashboard } from './components/AdminDashboard';
+import { HowItWorksSection } from './components/HowItWorksSection';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('fr');
@@ -369,6 +370,11 @@ export default function App() {
               />
             </div>
           </div>
+        ) : activeTab === 'how-it-works' ? (
+          <HowItWorksSection
+            language={language}
+            onCreateCard={() => setActiveTab('vcard')}
+          />
         ) : activeTab === 'pricing' ? (
           <PricingSection
             language={language}
