@@ -7,10 +7,10 @@ const SRC = '/phone-hero.mp4';
 const W = 405;
 const H = 720;
 
-// Part de la vidéo source conservée : 1 = image entière, rien n'est coupé
+// Part de la vidéo source affichée : 1 = image entière, rien n'est coupé
 const CROP = 1;
 
-// Position verticale du centre de la zone conservée (0.5 = milieu)
+// Position verticale du centre de la zone affichée (0.5 = milieu)
 const CENTER_Y = 0.5;
 
 const COPY = {
