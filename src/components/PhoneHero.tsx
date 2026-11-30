@@ -7,8 +7,8 @@ const SRC = '/phone-hero.mp4';
 const W = 405;
 const H = 720;
 
-// Part de la vidéo affichée : 0.8 = téléphone agrandi. Ne descends pas sous 0.75, les widgets seraient coupés.
-const CROP = 0.8;
+// Part de la vidéo source affichée : 1 = image entière, rien n'est coupé
+const CROP = 1;
 
 // Position verticale du centre de la zone affichée (0.5 = milieu)
 const CENTER_Y = 0.5;
