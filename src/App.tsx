@@ -27,6 +27,7 @@ import { PricingSection } from './components/PricingSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { HowItWorksSection } from './components/HowItWorksSection';
 import { HeroHeader, PhoneHero } from './components/PhoneHero';
+import { PromoPanel } from './components/PromoPanel';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('fr');
@@ -191,7 +192,7 @@ export default function App() {
 
             <div
               id="vcard-form"
-              className="scroll-mt-20 grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5"
+              className="scroll-mt-20 grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:items-stretch lg:gap-5"
             >
               {/* Téléphone : premier sur mobile, en haut à droite sur ordinateur */}
               <div className="order-first lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
@@ -199,7 +200,7 @@ export default function App() {
               </div>
 
               {/* Formulaire : à gauche, tout en haut sur ordinateur */}
-              <div className="lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              <div className="flex flex-col gap-4 lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
                 <VCardForm
                   data={vcard}
                   language={language}
@@ -208,6 +209,7 @@ export default function App() {
                   onReset={handleReset}
                   highlightPhotoUpload={false}
                 />
+              <PromoPanel language={language} />
               </div>
 
               {/* Aperçu et outils : sous le téléphone, à droite sur ordinateur */}
