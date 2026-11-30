@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { WifiOff } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ImagePlus, Trash2, WifiOff } from 'lucide-react';
 import {
   BRAND_PALETTES,
   DEFAULT_VCARD_DATA,
@@ -32,6 +32,25 @@ import { PricingSection } from './components/PricingSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { HowItWorksSection } from './components/HowItWorksSection';
 
+async function generatePollinationsImage(prompt: string, seed: number): Promise<string> {
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+    prompt
+  )}?width=1280&height=720&seed=${seed}&nologo=true&model=flux`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : url);
+      reader.onerror = () => resolve(url);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('fr');
   const [activeTab, setActiveTab] = useState<ToolTab>('vcard');
@@ -56,6 +75,7 @@ export default function App() {
   const [previewMode, setPreviewMode] = useState<PreviewMode>('interactive');
   const [aiVariants, setAiVariants] = useState<string[]>([]);
   const [selectedVariantIndex, setSelectedVariantIndex] = useState<number | null>(null);
+  const [customCardBg, setCustomCardBg] = useState<string | null>(null);
   const [futuristicCardUrl, setFuturisticCardUrl] = useState<string | null>(null);
 
   const [loadingEngine, setLoadingEngine] = useState<'backgrounds' | 'futuristic' | null>(null);
@@ -65,6 +85,8 @@ export default function App() {
   const [isExportingPng, setIsExportingPng] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+
+  const bgFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isOnline = useOnlineStatus();
   const t = TRANSLATIONS[language];
@@ -79,14 +101,13 @@ export default function App() {
     }
   }, []);
 
-  // Automatically sync HTML lang & RTL/LTR direction when switching language
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
   }, [language, isRtl]);
 
   const activeAiBackground =
-    selectedVariantIndex !== null ? aiVariants[selectedVariantIndex] ?? null : null;
+    customCardBg ?? (selectedVariantIndex !== null ? aiVariants[selectedVariantIndex] ?? null : null);
 
   const shareUrl = useMemo(() => {
     const base =
@@ -110,10 +131,26 @@ export default function App() {
     }
   };
 
+  const handleCustomBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setCustomCardBg(reader.result);
+        setSelectedVariantIndex(null);
+        setPreviewMode('interactive');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const handleReset = () => {
     setVcard(DEFAULT_VCARD_DATA);
     setAiVariants([]);
     setSelectedVariantIndex(null);
+    setCustomCardBg(null);
     setFuturisticCardUrl(null);
     setPreviewMode('interactive');
     setAiError(null);
@@ -137,27 +174,19 @@ export default function App() {
     setLoadingEngine('backgrounds');
 
     try {
-      const response = await fetch('/api/generate-backgrounds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jobTitle: vcard.jobTitle,
-          brandColors: resolvedPromptColors,
-          style: vcard.style,
-        }),
-      });
+      const basePrompt = `Luxury abstract business card background, ${vcard.style} aesthetic, colors ${resolvedPromptColors}, inspired by ${
+        vcard.jobTitle || 'modern executive'
+      }, sleek subtle textures, high contrast dark edges for text readability, no text, no letters, no watermark, ultra clean 4k`;
+      const seed1 = Math.floor(Math.random() * 1000000);
+      const seed2 = seed1 + 137;
 
-      const body = (await response.json().catch(() => ({}))) as {
-        variants?: string[];
-        message?: string;
-      };
+      const [v1, v2] = await Promise.all([
+        generatePollinationsImage(basePrompt, seed1),
+        generatePollinationsImage(`${basePrompt}, dynamic lighting variation`, seed2),
+      ]);
 
-      if (!response.ok || !Array.isArray(body.variants) || body.variants.length === 0) {
-        setAiError(body.message || t.ai.networkError);
-        return;
-      }
-
-      setAiVariants(body.variants);
+      setCustomCardBg(null);
+      setAiVariants([v1, v2]);
       setSelectedVariantIndex(0);
       setPreviewMode('interactive');
       setCredits(consumeDailyCredit(window.localStorage));
@@ -196,30 +225,14 @@ export default function App() {
     setLoadingEngine('futuristic');
 
     try {
-      const response = await fetch('/api/generate-futuristic-card', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          firstName: vcard.firstName,
-          lastName: vcard.lastName,
-          jobTitle: vcard.jobTitle,
-          brandColors: resolvedPromptColors,
-          style: vcard.style,
-          photoBase64: vcard.photoBase64,
-        }),
-      });
+      const prompt = `Futuristic holographic VIP digital business card backdrop, neon ${resolvedPromptColors} accents, ${vcard.style} sci-fi luxury geometry, dark obsidian glass sheen, theme ${
+        vcard.jobTitle || 'tech innovator'
+      }, no text, no words, ultra crisp 4k`;
+      const seed = Math.floor(Math.random() * 1000000);
+      const bgDataUrl = await generatePollinationsImage(prompt, seed);
+      const composedCard = await renderInteractiveCardToPng(vcard, bgDataUrl, isRtl);
 
-      const body = (await response.json().catch(() => ({}))) as {
-        cardImage?: string;
-        message?: string;
-      };
-
-      if (!response.ok || !body.cardImage) {
-        setAiError(body.message || t.ai.networkError);
-        return;
-      }
-
-      setFuturisticCardUrl(body.cardImage);
+      setFuturisticCardUrl(composedCard);
       setPreviewMode('futuristic');
       setCredits(consumeDailyCredit(window.localStorage));
     } catch {
@@ -255,9 +268,8 @@ export default function App() {
 
   return (
     <div className="relative min-h-dvh flex flex-col text-slate-100 overflow-x-hidden">
-      {/* Fixed Fullscreen Video Background + Dark Fallback Gradient + #090D16 75% Scrim */}
+      {/* Fixed Fullscreen Video Background (Sans voile) */}
       <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden bg-[#090D16]">
-        {/* Fallback Dark JITAL-KARD Gradient */}
         <div
           className="absolute inset-0"
           style={{
@@ -276,8 +288,6 @@ export default function App() {
             videoFailed ? 'opacity-0' : 'opacity-100'
           }`}
         />
-        {/* Semi-transparent #090D16 veil at 75% opacity */}
-        <div className="absolute inset-0 bg-[#090D16]/75" />
       </div>
 
       {/* Top Hub Navigation */}
@@ -333,7 +343,7 @@ export default function App() {
               />
             </div>
 
-            {/* Right Column: Live Preview + Dual AI Engine + Exports & NFC */}
+            {/* Right Column: Live Preview + Custom Card Bg + Dual AI Engine + Exports & NFC */}
             <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-16">
               <VCardPreview
                 data={vcard}
@@ -341,9 +351,47 @@ export default function App() {
                 previewMode={previewMode}
                 onPreviewModeChange={setPreviewMode}
                 activeAiBackground={activeAiBackground}
-                onResetAiBackground={() => setSelectedVariantIndex(null)}
+                onResetAiBackground={() => {
+                  setSelectedVariantIndex(null);
+                  setCustomCardBg(null);
+                }}
                 futuristicCardUrl={futuristicCardUrl}
               />
+
+              {/* Bouton Photo de fond de carte personnalisée */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#0D1424]/72 backdrop-blur-xl px-4 py-3">
+                <div className="text-xs text-slate-300">
+                  <span className="font-semibold text-white">Photo de fond de la carte</span>
+                  <span className="hidden sm:inline text-slate-400"> · Image affichée à l&apos;intérieur de la VCard</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={bgFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCustomBgUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => bgFileInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#2563EB]/60 bg-[#2563EB]/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#2563EB]/35 transition-colors"
+                  >
+                    <ImagePlus className="w-4 h-4 shrink-0" />
+                    <span>{customCardBg ? 'Changer le fond' : 'Importer une photo de fond'}</span>
+                  </button>
+                  {customCardBg && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomCardBg(null)}
+                      title="Retirer la photo de fond"
+                      className="inline-flex items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/15 p-2 text-rose-300 hover:bg-rose-500/25 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
 
               <AiDualEngine
                 t={t}
@@ -354,6 +402,7 @@ export default function App() {
                 selectedVariantIndex={selectedVariantIndex}
                 onGenerateBackgrounds={handleGenerateBackgrounds}
                 onSelectVariant={(idx) => {
+                  setCustomCardBg(null);
                   setSelectedVariantIndex(idx);
                   setPreviewMode('interactive');
                 }}
