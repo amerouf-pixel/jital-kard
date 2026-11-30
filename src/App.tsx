@@ -25,6 +25,7 @@ import { ComingSoonPanel } from './components/ComingSoonPanel';
 import { PricingSection } from './components/PricingSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { HowItWorksSection } from './components/HowItWorksSection';
+import { SideVideo } from './components/SideVideo';
 
 const SAVED_LOCATION_KEY = 'jital_kard_saved_location';
 
@@ -201,6 +202,8 @@ export default function App() {
         />
       </div>
 
+      <SideVideo />
+
       {/* Top Hub Navigation */}
       <TopNav
         activeTab={activeTab}
@@ -230,7 +233,7 @@ export default function App() {
       )}
 
       {/* Main Workspace */}
-      <main className="flex-1 mx-auto w-full max-w-[1400px] px-4 sm:px-6 py-3.5 sm:py-4">
+      <main className="flex-1 mx-auto xl:ml-[2%] w-full max-w-[1400px] xl:max-w-[56vw] px-4 sm:px-6 py-3.5 sm:py-4">
         {isAdminView ? (
           <AdminDashboard
             language={language}
