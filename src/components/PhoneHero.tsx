@@ -2,32 +2,65 @@ import { useEffect, useRef } from 'react';
 import type { Language } from '../types/vcard';
 
 const SRC = '/phone-hero.mp4';
-const W = 432;
-const H = 768;
+
+// Taille de travail de l'image (ratio 9:16)
+const W = 405;
+const H = 720;
+
+// Part de la vidéo source conservée (0.8 = 80 %). Plus la valeur baisse, plus le téléphone grossit.
+const CROP = 0.8;
+
+// Position verticale du centre de la zone conservée (0.5 = milieu)
+const CENTER_Y = 0.5;
 
 const COPY = {
   fr: {
     eyebrow: 'Carte de visite NFC & digitale',
     title: 'Votre identité, à un tap de vos contacts.',
     text: 'Créez votre VCard en quelques minutes, partagez-la par NFC ou QR code, et laissez vos contacts l’enregistrer en un geste.',
-    cta: 'Créer ma carte',
   },
   en: {
     eyebrow: 'NFC & digital business card',
     title: 'Your identity, one tap away.',
     text: 'Create your VCard in minutes, share it by NFC or QR code, and let your contacts save it with a single tap.',
-    cta: 'Create my card',
   },
   ar: {
     eyebrow: 'بطاقة زيارة رقمية و NFC',
     title: 'هويتك المهنية، بلمسة واحدة.',
     text: 'أنشئ بطاقتك في دقائق، وشاركها عبر NFC أو رمز QR، ودع جهات اتصالك تحفظها بلمسة واحدة.',
-    cta: 'أنشئ بطاقتي',
   },
 };
 
-export function PhoneHero({ language }: { language: Language }) {
+const CHIPS = ['NFC', 'QR code', '.vcf'];
+
+// En-tête pleine largeur : titre à gauche, description et puces à droite (sur ordinateur)
+export function HeroHeader({ language }: { language: Language }) {
   const copy = COPY[language as keyof typeof COPY] ?? COPY.fr;
+  return (
+    <header className="mb-5 flex flex-col items-center gap-4 text-center lg:mb-6 lg:flex-row lg:items-end lg:justify-between lg:text-start">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F5D77F]">{copy.eyebrow}</p>
+        <h1 className="mt-2 text-2xl font-bold leading-tight text-white sm:text-3xl xl:text-4xl">{copy.title}</h1>
+      </div>
+      <div className="flex flex-col items-center gap-3 lg:items-end">
+        <p className="max-w-md text-sm leading-relaxed text-slate-300">{copy.text}</p>
+        <ul className="flex flex-wrap justify-center gap-2 lg:justify-end">
+          {CHIPS.map((chip) => (
+            <li
+              key={chip}
+              className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 text-xs font-semibold text-[#F5D77F]"
+            >
+              {chip}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </header>
+  );
+}
+
+// Téléphone seul : la vidéo est dessinée sur un canvas, et le fond vert est retiré
+export function PhoneHero() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -50,8 +83,22 @@ export function PhoneHero({ language }: { language: Language }) {
 
     let frameId = 0;
     const draw = () => {
-      if (visible && video.readyState >= 2) {
-        ctx.drawImage(video, 0, 0, W, H);
+      if (visible && video.readyState >= 2 && video.videoWidth > 0) {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const ratio = W / H; // même ratio que le canvas : aucune déformation
+
+        // Zone source : CROP de la hauteur, largeur déduite du ratio 9:16
+        let sh = vh * CROP;
+        let sw = sh * ratio;
+        if (sw > vw) {
+          sw = vw * CROP;
+          sh = sw / ratio;
+        }
+        const sx = (vw - sw) / 2;
+        const sy = Math.min(Math.max(vh * CENTER_Y - sh / 2, 0), vh - sh);
+
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
         const img = ctx.getImageData(0, 0, W, H);
         const d = img.data;
         for (let i = 0; i < d.length; i += 4) {
@@ -78,38 +125,23 @@ export function PhoneHero({ language }: { language: Language }) {
   }, []);
 
   return (
-    <section className="mb-6 grid items-center gap-6 lg:mb-8 lg:grid-cols-2 lg:gap-10">
-      <div className="order-2 text-center lg:order-1 lg:text-start">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F5D77F]">{copy.eyebrow}</p>
-        <h1 className="mt-3 text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">{copy.title}</h1>
-        <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">{copy.text}</p>
-        <button
-          type="button"
-          onClick={() => document.getElementById('vcard-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="mt-6 inline-flex items-center rounded-xl border border-[#2563EB]/60 bg-[#2563EB]/25 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2563EB]/40"
-        >
-          {copy.cta}
-        </button>
-      </div>
-
-      <div className="relative order-1 flex justify-center lg:order-2 lg:justify-end">
-        <video
-          ref={videoRef}
-          src={SRC}
-          autoPlay
-          loop
-          muted
-          playsInline
-          aria-hidden="true"
-          className="pointer-events-none absolute h-px w-px opacity-0"
-        />
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="pointer-events-none drop-shadow-[0_25px_45px_rgba(212,175,55,0.22)]"
-          style={{ height: 'min(560px, 66vh)', width: 'auto', aspectRatio: '9 / 16' }}
-        />
-      </div>
-    </section>
+    <div className="relative flex justify-center">
+      <video
+        ref={videoRef}
+        src={SRC}
+        autoPlay
+        loop
+        muted
+        playsInline
+        aria-hidden="true"
+        className="pointer-events-none absolute h-px w-px opacity-0"
+      />
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none block drop-shadow-[0_25px_45px_rgba(212,175,55,0.22)]"
+        style={{ height: 'min(800px, calc(100dvh - 240px))', width: 'auto', aspectRatio: '9 / 16' }}
+      />
+    </div>
   );
 }
