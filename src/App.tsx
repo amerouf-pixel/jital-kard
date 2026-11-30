@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Trash2, WifiOff } from 'lucide-react';
 import {
-  BRAND_PALETTES,
   DEFAULT_VCARD_DATA,
   type Language,
   type PreviewMode,
@@ -11,19 +10,15 @@ import {
 import { TRANSLATIONS } from './i18n/translations';
 import {
   buildVCard40,
-  consumeDailyCredit,
   decodeShareableVCardParam,
   encodeShareableVCardUrl,
-  getDailyCreditsState,
   slugifyFilename,
-  type DailyCreditsState,
 } from './utils/vcard';
 import { renderInteractiveCardToPng, triggerFileDownload } from './utils/imageExport';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import { TopNav } from './components/TopNav';
 import { VCardForm } from './components/VCardForm';
 import { VCardPreview } from './components/VCardPreview';
-import { AiDualEngine } from './components/AiDualEngine';
 import { ExportActionBar } from './components/ExportActionBar';
 import { QrCodeModal } from './components/QrCodeModal';
 import { CredibilityFooter } from './components/CredibilityFooter';
@@ -31,26 +26,7 @@ import { ComingSoonPanel } from './components/ComingSoonPanel';
 import { PricingSection } from './components/PricingSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { HowItWorksSection } from './components/HowItWorksSection';
-import { PhoneHero } from './components/PhoneHero';
-
-async function generatePollinationsImage(prompt: string, seed: number): Promise<string> {
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-    prompt
-  )}?width=1280&height=720&seed=${seed}&nologo=true&model=flux`;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return url;
-    const blob = await res.blob();
-    return await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : url);
-      reader.onerror = () => resolve(url);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return url;
-  }
-}
+import { HeroHeader, PhoneHero } from './components/PhoneHero';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('fr');
@@ -69,19 +45,8 @@ export default function App() {
     return DEFAULT_VCARD_DATA;
   });
 
-  const [credits, setCredits] = useState<DailyCreditsState>(() =>
-    getDailyCreditsState(typeof window !== 'undefined' ? window.localStorage : null)
-  );
-
   const [previewMode, setPreviewMode] = useState<PreviewMode>('interactive');
-  const [aiVariants, setAiVariants] = useState<string[]>([]);
-  const [selectedVariantIndex, setSelectedVariantIndex] = useState<number | null>(null);
   const [customCardBg, setCustomCardBg] = useState<string | null>(null);
-  const [futuristicCardUrl, setFuturisticCardUrl] = useState<string | null>(null);
-
-  const [loadingEngine, setLoadingEngine] = useState<'backgrounds' | 'futuristic' | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [highlightPhotoUpload, setHighlightPhotoUpload] = useState(false);
 
   const [isExportingPng, setIsExportingPng] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -107,9 +72,6 @@ export default function App() {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
   }, [language, isRtl]);
 
-  const activeAiBackground =
-    customCardBg ?? (selectedVariantIndex !== null ? aiVariants[selectedVariantIndex] ?? null : null);
-
   const shareUrl = useMemo(() => {
     const base =
       typeof window !== 'undefined'
@@ -118,18 +80,8 @@ export default function App() {
     return encodeShareableVCardUrl(base, vcard);
   }, [vcard]);
 
-  const resolvedPromptColors = useMemo(() => {
-    const preset = BRAND_PALETTES.find((p) => p.id === vcard.paletteId);
-    if (preset) return preset.promptColors;
-    return vcard.customColors.trim() || `${vcard.primaryColor} and ${vcard.accentColor}`;
-  }, [vcard.paletteId, vcard.customColors, vcard.primaryColor, vcard.accentColor]);
-
   const handleFormChange = (patch: Partial<VCardData>) => {
     setVcard((prev) => ({ ...prev, ...patch }));
-    if (patch.photoBase64) {
-      setHighlightPhotoUpload(false);
-      setAiError(null);
-    }
   };
 
   const handleCustomBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,7 +91,6 @@ export default function App() {
     reader.onloadend = () => {
       if (typeof reader.result === 'string') {
         setCustomCardBg(reader.result);
-        setSelectedVariantIndex(null);
         setPreviewMode('interactive');
       }
     };
@@ -149,97 +100,11 @@ export default function App() {
 
   const handleReset = () => {
     setVcard(DEFAULT_VCARD_DATA);
-    setAiVariants([]);
-    setSelectedVariantIndex(null);
     setCustomCardBg(null);
-    setFuturisticCardUrl(null);
     setPreviewMode('interactive');
-    setAiError(null);
-    setHighlightPhotoUpload(false);
     setIsSharedView(false);
     if (typeof window !== 'undefined' && window.location.search.includes('vcard=')) {
       window.history.replaceState({}, '', window.location.pathname);
-    }
-  };
-
-  const handleGenerateBackgrounds = async () => {
-    const currentCredits = getDailyCreditsState(window.localStorage);
-    setCredits(currentCredits);
-    if (currentCredits.remaining <= 0) {
-      setAiError(t.ai.creditsExhausted);
-      return;
-    }
-
-    setAiError(null);
-    setHighlightPhotoUpload(false);
-    setLoadingEngine('backgrounds');
-
-    try {
-      const basePrompt = `Luxury abstract business card background, ${vcard.style} aesthetic, colors ${resolvedPromptColors}, inspired by ${
-        vcard.jobTitle || 'modern executive'
-      }, sleek subtle textures, high contrast dark edges for text readability, no text, no letters, no watermark, ultra clean 4k`;
-      const seed1 = Math.floor(Math.random() * 1000000);
-      const seed2 = seed1 + 137;
-
-      const [v1, v2] = await Promise.all([
-        generatePollinationsImage(basePrompt, seed1),
-        generatePollinationsImage(`${basePrompt}, dynamic lighting variation`, seed2),
-      ]);
-
-      setCustomCardBg(null);
-      setAiVariants([v1, v2]);
-      setSelectedVariantIndex(0);
-      setPreviewMode('interactive');
-      setCredits(consumeDailyCredit(window.localStorage));
-    } catch {
-      setAiError(t.ai.networkError);
-    } finally {
-      setLoadingEngine(null);
-    }
-  };
-
-  const handleGenerateFuturistic = async () => {
-    const currentCredits = getDailyCreditsState(window.localStorage);
-    setCredits(currentCredits);
-    if (currentCredits.remaining <= 0) {
-      setAiError(t.ai.creditsExhausted);
-      return;
-    }
-
-    if (!vcard.photoBase64) {
-      setAiError(t.ai.photoRequiredError);
-      setHighlightPhotoUpload(true);
-      document.getElementById('vcard-photo-input')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-      return;
-    }
-
-    if (!vcard.firstName.trim() && !vcard.lastName.trim()) {
-      setAiError(t.ai.nameRequiredError);
-      return;
-    }
-
-    setAiError(null);
-    setHighlightPhotoUpload(false);
-    setLoadingEngine('futuristic');
-
-    try {
-      const prompt = `Futuristic holographic VIP digital business card backdrop, neon ${resolvedPromptColors} accents, ${vcard.style} sci-fi luxury geometry, dark obsidian glass sheen, theme ${
-        vcard.jobTitle || 'tech innovator'
-      }, no text, no words, ultra crisp 4k`;
-      const seed = Math.floor(Math.random() * 1000000);
-      const bgDataUrl = await generatePollinationsImage(prompt, seed);
-      const composedCard = await renderInteractiveCardToPng(vcard, bgDataUrl, isRtl);
-
-      setFuturisticCardUrl(composedCard);
-      setPreviewMode('futuristic');
-      setCredits(consumeDailyCredit(window.localStorage));
-    } catch {
-      setAiError(t.ai.networkError);
-    } finally {
-      setLoadingEngine(null);
     }
   };
 
@@ -247,12 +112,8 @@ export default function App() {
     setIsExportingPng(true);
     try {
       const slug = slugifyFilename(vcard.firstName, vcard.lastName);
-      if (previewMode === 'futuristic' && futuristicCardUrl) {
-        triggerFileDownload(futuristicCardUrl, `vcard-ia-${slug}.png`);
-      } else {
-        const pngDataUrl = await renderInteractiveCardToPng(vcard, activeAiBackground, isRtl);
-        triggerFileDownload(pngDataUrl, `vcard-${slug}.png`);
-      }
+      const pngDataUrl = await renderInteractiveCardToPng(vcard, customCardBg, isRtl);
+      triggerFileDownload(pngDataUrl, `vcard-${slug}.png`);
     } finally {
       setIsExportingPng(false);
     }
@@ -325,41 +186,43 @@ export default function App() {
           />
         ) : activeTab === 'vcard' ? (
           <>
-            {/* Téléphone en haut de l'application ; le reste défile dessous */}
-            <PhoneHero language={language} />
+            {/* En-tête pleine largeur : titre et description */}
+            <HeroHeader language={language} />
 
             <div
               id="vcard-form"
-              className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start"
+              className="scroll-mt-20 grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5"
             >
-              {/* Left Column: VCard Creator Form */}
-              <div className="lg:col-span-5">
+              {/* Téléphone : premier sur mobile, en haut à droite sur ordinateur */}
+              <div className="order-first lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1">
+                <PhoneHero />
+              </div>
+
+              {/* Formulaire : à gauche, tout en haut sur ordinateur */}
+              <div className="lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
                 <VCardForm
                   data={vcard}
                   language={language}
                   t={t}
                   onChange={handleFormChange}
                   onReset={handleReset}
-                  highlightPhotoUpload={highlightPhotoUpload}
+                  highlightPhotoUpload={false}
                 />
               </div>
 
-              {/* Right Column: Live Preview + Custom Card Bg + Dual AI Engine + Exports & NFC */}
-              <div className="lg:col-span-7 flex flex-col gap-4 lg:sticky lg:top-16">
+              {/* Aperçu et outils : sous le téléphone, à droite sur ordinateur */}
+              <div className="flex flex-col gap-4 lg:col-span-7 lg:col-start-6 lg:row-start-2">
                 <VCardPreview
                   data={vcard}
                   t={t}
                   previewMode={previewMode}
                   onPreviewModeChange={setPreviewMode}
-                  activeAiBackground={activeAiBackground}
-                  onResetAiBackground={() => {
-                    setSelectedVariantIndex(null);
-                    setCustomCardBg(null);
-                  }}
-                  futuristicCardUrl={futuristicCardUrl}
+                  activeAiBackground={customCardBg}
+                  onResetAiBackground={() => setCustomCardBg(null)}
+                  futuristicCardUrl={null}
                 />
 
-                {/* Bouton Photo de fond de carte personnalisée */}
+                {/* Photo de fond de carte importée par l'utilisateur */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#0D1424]/72 backdrop-blur-xl px-4 py-3">
                   <div className="text-xs text-slate-300">
                     <span className="font-semibold text-white">Photo de fond de la carte</span>
@@ -393,22 +256,6 @@ export default function App() {
                     )}
                   </div>
                 </div>
-
-                <AiDualEngine
-                  t={t}
-                  credits={credits}
-                  loadingEngine={loadingEngine}
-                  errorMessage={aiError}
-                  variants={aiVariants}
-                  selectedVariantIndex={selectedVariantIndex}
-                  onGenerateBackgrounds={handleGenerateBackgrounds}
-                  onSelectVariant={(idx) => {
-                    setCustomCardBg(null);
-                    setSelectedVariantIndex(idx);
-                    setPreviewMode('interactive');
-                  }}
-                  onGenerateFuturistic={handleGenerateFuturistic}
-                />
 
                 <ExportActionBar
                   t={t}
