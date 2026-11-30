@@ -2,7 +2,7 @@ export function SideVideo() {
   return (
     <video
       aria-hidden="true"
-      src="/VKARD-Carte-de-visite-digitale-et-connectee_1c09cd8b_1080p.mp4"
+      src="/VKARD-Carte-de-visite-digitale-et-connectee_e5e62021_1080p.mp4"
       autoPlay
       loop
       muted
