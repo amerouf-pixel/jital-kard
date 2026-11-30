@@ -233,7 +233,7 @@ export default function App() {
       )}
 
       {/* Main Workspace */}
-      <main className="flex-1 mx-auto xl:ml-[2%] w-full max-w-[1400px] xl:max-w-[56vw] px-4 sm:px-6 py-3.5 sm:py-4">
+      <main className="relative z-10 flex-1 mx-auto xl:ml-[1.5vw] w-full xl:w-[60vw] max-w-[1400px] px-4 sm:px-6 py-3.5 sm:py-4">
         {isAdminView ? (
           <AdminDashboard
             language={language}
