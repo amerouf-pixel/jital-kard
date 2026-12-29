@@ -9,7 +9,7 @@ export type PhysicalMaterial = 'pvc-classic' | 'bamboo-atlas' | 'metal-prestige'
  * Replace ORDER_WHATSAPP_NUMBER with your real WhatsApp Business number,
  * and paste a Stripe Payment Link into STRIPE_CHECKOUT_URL when ready.
  */
-export const ORDER_WHATSAPP_NUMBER = '+212600000000';
+export const ORDER_WHATSAPP_NUMBER = '+212609993191';
 export const STRIPE_CHECKOUT_URL = '';
 
 export interface LocalizedPrice {
